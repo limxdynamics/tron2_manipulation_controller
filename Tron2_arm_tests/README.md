@@ -1,32 +1,34 @@
 # Tron2_arm_tests
 
-`Tron2_arm_tests` 是 DACH_TRON2A 双臂 WebSocket JSON 协议测试套件，覆盖 MoveJ、MoveH、MoveP、ServoJ、ServoP，以及独立的 VLA ServoJ 回放。
+**English** | [中文](README_CN.md)
 
-完整说明见 [`USAGE.md`](USAGE.md)。
+`Tron2_arm_tests` is the test suite for the DACH_TRON2A dual-arm WebSocket JSON protocol. It covers MoveJ, MoveH, MoveP, ServoJ and ServoP, plus a separate VLA ServoJ replay.
 
-## 快速开始
+See [`USAGE.md`](USAGE.md) for the full guide.
 
-安装依赖：
+## Quick start
+
+Install the dependencies:
 
 ```bash
 cd Tron2_arm_tests
 python3 -m pip install -r requirements.txt
 ```
 
-运行离线 pytest（不连接 WebSocket，不发送动作指令）：
+Run the offline pytest tests (no WebSocket connection, no motion commands):
 
 ```bash
 cd ..
 python3 -m pytest -q
 ```
 
-启动仿真器和控制器并进入高级开发者模式后，先运行短时 live smoke。无遥控器时可在仓库根目录的 `joystick_sim` 中执行 `./pub.sh switch`；该命令会按默认 2 秒间隔依次发布 `idle`（`L1 + X`）和 `develop`（`R1 + Right`），更多别名和参数见 [`../joystick_sim/README.md`](../joystick_sim/README.md)。
+After starting the simulator and the controller and entering advanced developer mode, run the short live smoke test first. Without a remote controller, run `./pub.sh switch` in `joystick_sim` at the repository root; it publishes `idle` (`L1 + X`) and then `develop` (`R1 + Right`), 2 seconds apart by default. For more aliases and options, see [`../joystick_sim/README.md`](../joystick_sim/README.md).
 
 ```bash
 ./scripts/run_all.sh
 ```
 
-脚本会直接连接 WebSocket 并发送动作指令。三个专项脚本是仿真专用长时套件：
+The script connects to the WebSocket directly and sends motion commands. The three dedicated scripts are long-running, simulation-only suites:
 
 ```bash
 ./scripts/run_move.sh
@@ -34,60 +36,60 @@ python3 -m pytest -q
 ./scripts/run_vla_servoj.sh
 ```
 
-live 仅允许本机仿真目标 `127.0.0.1`。远程 IP 或真机 IP 会在连接前被拒绝；`--yes` 仅作为兼容参数保留，不能授权远程连接。`--run-live` 和 `--long-run-sim` 仍可传入，但不再改变行为。
+Live runs only accept the local simulation target `127.0.0.1`. Remote or real-robot IPs are rejected before connecting; `--yes` is kept only for compatibility and cannot authorize remote connections. `--run-live` and `--long-run-sim` are still accepted but no longer change the behavior.
 
-## 专项规模与耗时
+## Size and duration of the dedicated suites
 
-- Move：MoveJ、MoveH、MoveP 各 2 组，共 6 组。
-- Servo：ServoJ、ServoP 各 2 组，共 4 组。
-- VLA ServoJ：1 组。
-- 合计 11 组。
+- Move: 2 groups each of MoveJ, MoveH and MoveP, 6 groups in total.
+- Servo: 2 groups each of ServoJ and ServoP, 4 groups in total.
+- VLA ServoJ: 1 group.
+- 11 groups in total.
 
-Move 和 Servo 各使用 2 个时间档（1 秒和 2 秒）。Servo 保留 2 种确定性安全轨迹模式。Move 在 `config/move_cases.yaml` 里为每组直接配置多个不同目标点，组内所有受控轴都会运动，并按该序列循环至少 65 秒；达到阈值后会完成当前段再退出。Move 的时间值是协议 `time`，Servo 的时间值是单目标插值时长 `segment_duration`。Servo 每组只插值到一个目标点，然后安全回位，不做周期性往返。
+Move and Servo each use 2 time settings (1 s and 2 s). Servo keeps 2 deterministic safe trajectory patterns. Move configures several different waypoints per group directly in `config/move_cases.yaml`; every controlled axis in the group moves, and the sequence loops for at least 65 seconds. Once that threshold is reached, the current segment finishes before exiting. For Move the time value is the protocol `time`; for Servo it is the single-target interpolation duration `segment_duration`. Each Servo group interpolates to one target only and then returns safely, with no periodic back-and-forth.
 
-VLA 使用当前保留的 `examples/vla_height/states_controller_safe.txt`，保持安全轨迹文件中的时间戳和 104.5667 秒原时序不变，完整回放 1 次。每组开始时先读取当前关节状态，再从当前位置插值到 VLA 轨迹的初始帧，然后按源时序回放。
+VLA uses the bundled `examples/vla_height/states_controller_safe.txt` and replays it once in full, keeping the timestamps and the original 104.5667 s timing of the safe trajectory file. At the start of the group it reads the current joint state, interpolates from the current position to the first frame of the VLA trajectory, then replays with the source timing.
 
-按最低有效运动时间估算，纯运动约为：
+Based on the minimum effective motion time, pure motion takes about:
 
 ```text
-6 × 65 s + 1 × 104.5667 s + Servo 插值与回位 ≈ 9 min+
+6 × 65 s + 1 × 104.5667 s + Servo interpolation and return ≈ 9 min+
 ```
 
-加上 preflight、每组回位、稳定等待和进程开销，完整 live 仍建议按 Move、Servo、VLA 三个专项分开人工运行和保存报告。
+With preflight, returning after each group, settling waits and process overhead added, we still recommend running the full live suite as three separate manual runs (Move, Servo, VLA) and saving each report.
 
-## 安全行为
+## Safety behavior
 
-- 运行 live 脚本即会连接机器人并发送动作指令；离线 pytest 不连接 WebSocket。
-- 默认 IP 是本机仿真 `127.0.0.1`。
-- WebSocket 控制协议沿用官方 `tron2_env` 的明文 `ws://` 方式，不包含认证或 TLS；本测试套件只保留本机回环仿真能力，目标地址应为 `127.0.0.1`。
-- 专项长时用例均标记为 `simulation_only`，仅允许本机仿真目标。
-- live 前会执行 preflight，探测高级开发者服务，并检查关节状态维数、有限值和速度稳定性。只有已经收到 `notify_robot_info` 时，才会额外校验其中的 IMU、电机和运行状态；通知缺失不会自动证明目标安全，live 前仍须人工确认连接的是预期仿真、仿真状态正常且运动空间安全。
-- 如果返回 `fail_is_not_develop_mode`，程序会在发送任何动作前中止。
-- Servo/VLA 专项按 300 Hz 发送；专项 Servo 每组只做单目标插值和回位，`run_all.sh` 中现有 Servo smoke 用例按 100 Hz 发送。收到 `notify_servoJ` 或 `notify_servop` 会立即中止当前用例。
-- 默认 `stop_on_failure: true`，首个失败用例后不再执行后续组。正常完成会执行安全回位；活动段、流式发送或回位阶段失败时应按 `failure_stage` 处理，不要假定自动恢复成功。
-- 本测试套件未实现软件急停。停止测试进程、断开 WebSocket、preflight 中止或失败回位都不等同于急停；本开源测试套件不提供真机连接流程。
+- Running a live script connects to the robot and sends motion commands; offline pytest does not connect to the WebSocket.
+- The default IP is the local simulation `127.0.0.1`.
+- The WebSocket control protocol follows the official `tron2_env` and uses plain `ws://` with no authentication or TLS. This test suite only keeps local loopback simulation, and the target address should be `127.0.0.1`.
+- The long-running dedicated cases are all marked `simulation_only` and only accept the local simulation target.
+- Before a live run, a preflight probes the advanced developer service and checks the joint state dimensions, finite values and velocity stability. The IMU, motor and run state in `notify_robot_info` are checked only if that notification has been received; a missing notification does not prove the target is safe. Before going live you must still confirm by hand that you are connected to the intended simulation, that the simulation is healthy and that the workspace is safe.
+- If `fail_is_not_develop_mode` is returned, the program aborts before sending any motion.
+- The Servo/VLA dedicated suites send at 300 Hz; each dedicated Servo group only does a single-target interpolation and return. The existing Servo smoke cases in `run_all.sh` send at 100 Hz. Receiving `notify_servoJ` or `notify_servop` aborts the current case immediately.
+- `stop_on_failure: true` is the default: after the first failing case, the remaining groups are skipped. A normal finish performs a safe return. If the active segment, streaming or return stage fails, handle it according to `failure_stage`; do not assume automatic recovery succeeded.
+- This test suite does not implement a software emergency stop. Stopping the test process, closing the WebSocket, a preflight abort or a failed return is not an emergency stop. This open-source test suite does not provide a workflow for connecting to a real robot.
 
-本地联调应先设置机器人 SN（在 `Tron2_controller` 下 `source install/local_setup.bash` 后执行 `setRobotSN DACH_TRON2A_001`），再启动 MuJoCo 仿真器，然后启动双臂控制器，确认 WebSocket 和高级开发者模式正常后，最后运行测试。中断或失败后先停止测试、确认仿真/机器人状态和空间安全，重新进入高级开发者模式，从短时 smoke 恢复，再继续未完成专项。
+For local testing, set the robot SN first (in `Tron2_controller`, run `source install/local_setup.bash` and then `setRobotSN DACH_TRON2A_001`), then start the MuJoCo simulator, then the dual-arm controller. Once the WebSocket and advanced developer mode are working, run the tests. After an interruption or failure, stop the tests, confirm the simulation/robot state and that the workspace is safe, enter advanced developer mode again, recover with the short smoke test, and then continue with the unfinished suites.
 
-## 报告
+## Reports
 
-live 会先写入：
+A live run first writes:
 
 - `preflight_summary.json`
 
-只有 preflight 通过并实际进入 cases 执行后，才会继续生成：
+Only after the preflight passes and the cases actually run does it also generate:
 
 - `cases_summary.csv`
 - `cases_summary.json`
 
-重点查看：
+Fields to look at:
 
-- 用例维度：`pattern`（Servo/VLA）、`time_index`、`repeat_index`、`requested_arrival_sec`、`requested_segment_sec`、`requested_active_duration_sec`。Move 目标点来自配置 `waypoints`。
-- 循环维度：`active_elapsed_sec`、`completed_cycles`、`completed_segments`。
-- 流式发送：`requested_send_rate_hz`、`planned_send_count`、`actual_send_count`、`actual_send_rate_hz`。
-- ACK 与错误：`response_status`、`result`、`messages`、`failure_stage`。
-- VLA 运行时硬限位夹紧：`clamped_value_count`、`clamped_frame_count`、`max_clamp_correction_rad`、`hard_limit_tolerance_rad`。
+- Per case: `pattern` (Servo/VLA), `time_index`, `repeat_index`, `requested_arrival_sec`, `requested_segment_sec`, `requested_active_duration_sec`. Move waypoints come from `waypoints` in the config.
+- Per loop: `active_elapsed_sec`, `completed_cycles`, `completed_segments`.
+- Streaming: `requested_send_rate_hz`, `planned_send_count`, `actual_send_count`, `actual_send_rate_hz`.
+- ACK and errors: `response_status`, `result`, `messages`, `failure_stage`.
+- VLA runtime hard-limit clamping: `clamped_value_count`, `clamped_frame_count`, `max_clamp_correction_rad`, `hard_limit_tolerance_rad`.
 
-当前精简版只保留运行时需要的安全轨迹 `examples/vla_height/states_controller_safe.txt`；原始录制文件、离线生成脚本和生成报告已不再随项目保留。VLA 专项设置 `hard_limit_tolerance_rad: 0`，加载时仍会检查列格式、时间单调、数值有限、相邻帧跳变和关节限位；正常情况下不应报告运行时夹紧。回放开始时会先发送当前位置预热，再平滑过渡到轨迹首帧。
+This trimmed version only keeps the safe trajectory needed at runtime, `examples/vla_height/states_controller_safe.txt`; the original recordings, offline generation scripts and generated reports are no longer shipped with the project. The VLA suite sets `hard_limit_tolerance_rad: 0`, and loading still checks the column format, monotonic timestamps, finite values, jumps between adjacent frames and joint limits; normally no runtime clamping should be reported. At the start of replay, it first sends the current position as a warm-up, then transitions smoothly to the first frame of the trajectory.
 
-`response_status=success` 只表示 signaling 已接收命令，不等于机器人到位。最终结论以到位、稳定、误差和异步通知为准。
+`response_status=success` only means signaling has accepted the command, not that the robot has reached the target. The final verdict rests on arrival, stability, error and the asynchronous notifications.

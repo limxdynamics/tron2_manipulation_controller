@@ -21,7 +21,7 @@
 
 本仓库（工作区名 `DACH_SIM`）是面向 `DACH_TRON2A` 双臂机器人的本地仿真与 SDK 验证工作区。MuJoCo 仿真器、双臂控制器、手柄遥控器和 WebSocket SDK 全部在本机通过 `127.0.0.1` 联调，一条动作指令可以不接任何硬件就走完整条链路。
 
-> **适用范围：** 仅本机回环仿真。两个运行包都是预编译产物，SDK 链路只针对 `127.0.0.1` 验证；真机与现场内网不在范围内（见[注意事项](#注意事项)）。完整流程 —— 环境准备、切模式、成功判据与排错 —— 见 [`USER_MANUAL.md`](USER_MANUAL.md)。
+> **适用范围：** 仅本机回环仿真。两个运行包都是预编译产物，SDK 链路只针对 `127.0.0.1` 验证；真机与现场内网不在范围内（见[注意事项](#注意事项)）。完整流程 —— 环境准备、切模式、成功判据与排错 —— 见 [`USER_MANUAL_CN.md`](USER_MANUAL_CN.md)。
 
 ## 演示
 
@@ -114,7 +114,7 @@ sudo apt install libglfw3 libglew2.1 libgl1 libwebsockets15 libssl1.1
 
 ```text
 DACH_SIM/
-├── USER_MANUAL.md             # 面向用户的完整使用手册
+├── USER_MANUAL_CN.md             # 面向用户的完整使用手册
 ├── robot_description/         # TRON2 机器人模型 submodule
 ├── Tron2_simulation_mujoco/   # C++ MuJoCo 电机级仿真器
 ├── Tron2_controller/          # TRON2 双臂控制器运行包
@@ -124,12 +124,12 @@ DACH_SIM/
 
 ## 文档入口
 
-- [`USER_MANUAL.md`](USER_MANUAL.md)：用户启动、切模式和 SDK 控制流程。
-- [`Tron2_simulation_mujoco/README.md`](Tron2_simulation_mujoco/README.md)：C++ 仿真器环境与启动说明。
+- [`USER_MANUAL_CN.md`](USER_MANUAL_CN.md)：用户启动、切模式和 SDK 控制流程。
+- [`Tron2_simulation_mujoco/README_CN.md`](Tron2_simulation_mujoco/README_CN.md)：C++ 仿真器环境与启动说明。
 - [`robot_description`](https://github.com/limxdynamics/tron2-robot-description)：机器人模型、URDF/xacro 和 mesh 说明。它是 submodule，说明文档在其自身仓库中。
-- [`Tron2_controller/install/README_INSTALL_NEW.md`](Tron2_controller/install/README_INSTALL_NEW.md)：控制器运行包启动说明。
-- [`joystick_sim/README.md`](joystick_sim/README.md)：模拟手柄切模式命令、别名和运行参数。
-- [`Tron2_arm_tests/USAGE.md`](Tron2_arm_tests/USAGE.md)：SDK 测试参数、报告和专项用例说明。
+- [`Tron2_controller/install/README_INSTALL_NEW_CN.md`](Tron2_controller/install/README_INSTALL_NEW_CN.md)：控制器运行包启动说明。
+- [`joystick_sim/README_CN.md`](joystick_sim/README_CN.md)：模拟手柄切模式命令、别名和运行参数。
+- [`Tron2_arm_tests/USAGE_CN.md`](Tron2_arm_tests/USAGE_CN.md)：SDK 测试参数、报告和专项用例说明。
 - [`NOTICE`](NOTICE)：第三方库版权归因和 MROS/Fast DDS 修改声明。
 - [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)：第三方库完整许可证文本。
 
